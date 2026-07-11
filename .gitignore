@@ -1,0 +1,10 @@
+# Credenciais reais (banco externo, etc.)
+.env
+/public/.htaccess
+config.local.php
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
