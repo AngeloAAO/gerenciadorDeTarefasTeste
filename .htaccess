@@ -1,0 +1,13 @@
+# O deploy via FTP envia o repositório inteiro para uma única pasta (a app de
+# verdade fica em /public, que tem seu próprio .htaccess). Este arquivo só
+# bloqueia acesso HTTP direto ao que não deveria ser servido.
+
+<FilesMatch "^(bootstrap\.php|config\.local\.php|docker-compose(\.override)?\.yml|Dockerfile)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

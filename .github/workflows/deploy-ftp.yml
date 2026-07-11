@@ -1,0 +1,60 @@
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:  # Permite executar o deploy manualmente pelo painel do GitHub
+
+jobs:
+  ftp-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1) Clona o repositório com histórico completo
+      - name: Checkout do código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Necessário pro git-ftp ler o histórico de commits
+
+      # 2) Instala o Git-FTP
+      - name: Instalar Git-FTP
+        run: |
+          sudo apt-get update
+          sudo apt-get install git-ftp -y
+
+      # 3) Configura e faz deploy SEGURO (nunca apaga arquivos do servidor)
+      - name: Deploy FTP SEGURO
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          echo "Configurando git-ftp em modo SEGURO..."
+          git config git-ftp.url "ftp://$FTP_SERVER/"
+          git config git-ftp.user "$FTP_USERNAME"
+          git config git-ftp.password "$FTP_PASSWORD"
+          git config git-ftp.syncroot .
+
+          # Modo FTP passivo (necessário para a maioria dos hostings)
+          git config git-ftp.options "--ftp-pasv"
+
+          echo "Verificando histórico no servidor..."
+
+          if git ftp push --dry-run -vv 2>&1 | tee /tmp/git-ftp-check.log | grep -q "Unknown SHA1 object"; then
+            echo "SHA desconhecido encontrado no servidor"
+            echo "Resetando referência para o commit atual..."
+            echo "SEGURANCA: Arquivos do servidor serao PRESERVADOS"
+            git ftp catchup -vv
+            echo "Referencia atualizada! Proximo push enviara as alteracoes."
+          elif grep -q "fatal" /tmp/git-ftp-check.log; then
+            echo "Primeiro deploy detectado (nenhum log remoto ainda)"
+            echo "Rodando git ftp init - envia TODOS os arquivos e cria o log"
+            git ftp init -vv
+            echo "Primeiro envio concluido! Proximos pushes enviarao so as alteracoes."
+          else
+            echo "Historico valido - enviando APENAS arquivos alterados"
+            echo "SEGURANCA: arquivos do servidor nao serao deletados"
+            git ftp push -vv
+          fi
+
+          echo ""
+          echo "Deploy concluido!"

@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    container_name: homolog-teste-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: ${DB_HOST:-db}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_DATABASE: ${DB_DATABASE:-homolog_teste}
+      DB_USERNAME: ${DB_USERNAME:-teste}
+      DB_PASSWORD: ${DB_PASSWORD:-teste123}
+    volumes:
+      - ./:/var/www/html
