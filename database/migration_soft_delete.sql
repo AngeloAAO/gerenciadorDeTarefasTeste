@@ -1,7 +1,29 @@
-ALTER TABLE tasks
-  ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMP NULL DEFAULT NULL AFTER updated_at,
-  ADD COLUMN IF NOT EXISTS delete_reason VARCHAR(255) NULL DEFAULT NULL AFTER deleted_at,
-  ADD INDEX IF NOT EXISTS idx_deleted_at (deleted_at);
+SET @col_deleted_at := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tasks' AND COLUMN_NAME = 'deleted_at');
+SET @sql := IF(@col_deleted_at = 0,
+  'ALTER TABLE tasks ADD COLUMN deleted_at TIMESTAMP NULL DEFAULT NULL AFTER updated_at',
+  'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @col_delete_reason := (SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tasks' AND COLUMN_NAME = 'delete_reason');
+SET @sql := IF(@col_delete_reason = 0,
+  'ALTER TABLE tasks ADD COLUMN delete_reason VARCHAR(255) NULL DEFAULT NULL AFTER deleted_at',
+  'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+SET @idx_deleted_at := (SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tasks' AND INDEX_NAME = 'idx_deleted_at');
+SET @sql := IF(@idx_deleted_at = 0,
+  'ALTER TABLE tasks ADD INDEX idx_deleted_at (deleted_at)',
+  'SELECT 1');
+PREPARE stmt FROM @sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 DROP TRIGGER IF EXISTS after_task_status_change;
 
